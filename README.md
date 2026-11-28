@@ -1,7 +1,7 @@
 # nRF24 Gateway for Home Assistant
 
 Learn and re-broadcast 2.4 GHz RF remote codes (nRF24-family radios) from Home Assistant,
-using a **Wemos D1 mini + nRF24L01+** plugged into the HA host over USB.
+using a **Wemos D1 mini + nRF24L01+ PA+LNA module** plugged into the HA host over USB.
 
 - **No MQTT, no Wi-Fi.** The `nrf24_gateway` custom integration opens the USB serial port
   directly from Home Assistant Core, the same way ZHA talks to a Zigbee stick.
@@ -18,7 +18,7 @@ firmware/nrf24_gateway/            ESP8266 Arduino sketch
 
 | nRF24L01+ | Wemos D1 mini | Notes |
 |-----------|---------------|-------|
-| VCC  | 3V3          | **Not 5V.** 10 µF capacitor across VCC/GND, at the module |
+| VCC  | 3V3          | **Not 5V.** 47–100 µF + 100 nF across VCC/GND, at the module (see below) |
 | GND  | GND          | |
 | CE   | D1 / GPIO5   | |
 | CSN  | D2 / GPIO4   | |
@@ -27,8 +27,22 @@ firmware/nrf24_gateway/            ESP8266 Arduino sketch
 | MISO | D6 / GPIO12  | hardware SPI |
 | IRQ  | —            | not used |
 
-Use a plain nRF24L01+ (not the PA+LNA version). Some clone chips can't do 250 kbps. The
-firmware detects this and skips that rate with a warning.
+### PA+LNA module notes
+
+- **Attach the antenna before powering up.** Transmitting without one can damage the power amplifier.
+- **Power:** the module pulls ~115 mA bursts when transmitting. The D1 mini's 3V3 pin copes only
+  with solid decoupling: a **47–100 µF electrolytic plus a 100 nF ceramic**, soldered right at the
+  module's VCC/GND pins. If you see random resets, `"radio":false`, or `tx_done` with `"ok":false`,
+  use an **nRF24 socket adapter board** (with its own 3.3 V regulator) fed from the D1 mini's **5V** pin.
+- **Transmit power** is set by `TX_PA_LEVEL` in the sketch and defaults to `RF24_PA_LOW`
+  (about +8 dBm after the amplifier), which is plenty for a room. Raise it to `RF24_PA_HIGH` or
+  `RF24_PA_MAX` (about +20 dBm) only if range is short; MAX is the usual cause of brownouts.
+- **Mounting:** keep the module and antenna a few cm away from the D1 mini and the USB cable.
+  The firmware switches the ESP8266's own Wi-Fi off at boot so it doesn't interfere.
+- **When learning, hold the remote 1–3 m from the antenna**, not right against it. At very close
+  range the LNA can overload the receiver and garble the capture.
+- Many PA+LNA boards carry clone chips that can't do 250 kbps. The firmware detects this and
+  skips that rate with a warning.
 
 ## 2. Flash the firmware
 
@@ -95,7 +109,7 @@ backing off from 1 s to 30 s between attempts.
 ## 5. Learn → save → press
 
 1. **Learn.** Press the **Learn** button, then press and hold the remote button
-   (or press it repeatedly) within 15 seconds. To change the channel or window, call the
+   (or press it repeatedly) within 15 seconds, holding it 1–3 m from the antenna. To change the channel or window, call the
    service instead:
    ```yaml
    action: nrf24_gateway.learn
@@ -169,7 +183,8 @@ results ever reach Home Assistant, they are only written to the log. See
   (it must carry data, not just charge) and that the sketch is flashed. Close any other program
   using the port.
 - **`"radio":false` / "Firmware reports no nRF24 radio"**: check the wiring, the 3V3 supply and
-  the 10 µF capacitor.
+  the decoupling capacitors. A PA+LNA module may need an adapter board fed from 5V
+  (see [PA+LNA module notes](#pallna-module-notes)).
 - **Debug logging:**
   ```yaml
   logger:

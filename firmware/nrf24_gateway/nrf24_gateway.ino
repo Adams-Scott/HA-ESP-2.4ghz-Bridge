@@ -1,7 +1,7 @@
 /*
  * nRF24 Gateway firmware
  * ----------------------
- * Wemos D1 mini (ESP8266) + nRF24L01+ (plain, not PA+LNA)
+ * Wemos D1 mini (ESP8266) + nRF24L01+ PA+LNA module (external antenna)
  *
  * Learns (promiscuous sniff) and re-broadcasts 2.4 GHz nRF24-family remote
  * codes. Talks to the host (Home Assistant "nrf24_gateway" integration, or a
@@ -9,7 +9,8 @@
  * one JSON object per line, '\n' terminated, in both directions.
  *
  * Wiring (hardware SPI):
- *   nRF24  VCC  -> 3V3        (10 uF cap across VCC/GND, close to the module)
+ *   nRF24  VCC  -> 3V3        (47-100 uF electrolytic + 100 nF ceramic across
+ *                              VCC/GND, soldered at the module's pins)
  *   nRF24  GND  -> GND
  *   nRF24  CE   -> D1 / GPIO5
  *   nRF24  CSN  -> D2 / GPIO4
@@ -18,11 +19,15 @@
  *   nRF24  MISO -> D6 / GPIO12
  *   nRF24  IRQ  -> not connected
  *
+ * Attach the antenna BEFORE powering up: transmitting without one can damage
+ * the power amplifier.
+ *
  * Libraries: RF24 by TMRh20 (>= 1.4.0), ArduinoJson by Benoit Blanchon (7.x).
  * See firmware/README.md for the full protocol reference.
  */
 
 #include <Arduino.h>
+#include <ESP8266WiFi.h>
 #include <SPI.h>
 #include <RF24.h>
 #include <ArduinoJson.h>
@@ -61,6 +66,11 @@ static const uint32_t SCAN_DWELL_MS = 4;          // per channel, per rate
 static const uint8_t DEFAULT_REPEAT = 5;
 static const uint8_t MAX_REPEAT = 50;
 static const uint32_t TX_GAP_MS = 10;             // pause between repeated transmissions
+// Transmit power. On a PA+LNA module the external amplifier adds ~20 dB:
+//   RF24_PA_MIN ~ +2 dBm, RF24_PA_LOW ~ +8 dBm, RF24_PA_HIGH ~ +14 dBm, RF24_PA_MAX ~ +20 dBm.
+// LOW is plenty for a room and avoids the supply brownouts MAX often causes
+// on a D1 mini's 3V3 rail. Raise to HIGH or MAX only if range is too short.
+static const rf24_pa_dbm_e TX_PA_LEVEL = RF24_PA_LOW;
 
 static const uint8_t PAYLOAD_MAX = 32;
 
@@ -237,7 +247,7 @@ static bool ensureRadio() {
   if (!radioOk) {
     radioOk = radio.begin() && radio.isChipConnected();
     if (radioOk) {
-      radio.setPALevel(RF24_PA_MAX);
+      radio.setPALevel(TX_PA_LEVEL);
       radio.setAutoAck(false);
       radio.stopListening();
     }
@@ -386,7 +396,7 @@ static void cmdSend(JsonDocument& in, const Request& req) {
     emitError(req, "send", "rate_unsupported");
     return;
   }
-  radio.setPALevel(RF24_PA_MAX);
+  radio.setPALevel(TX_PA_LEVEL);
   radio.setPayloadSize((uint8_t)plen);
   applyAddressWidth((uint8_t)alen);
 
@@ -627,6 +637,12 @@ static void readSerial() {
 // Arduino entry points
 // ---------------------------------------------------------------------------
 void setup() {
+  // Wi-Fi is never used. Switch it off so the ESP8266's own 2.4 GHz radio
+  // doesn't interfere with the nRF24's LNA or load the 3V3 rail.
+  WiFi.persistent(false);
+  WiFi.mode(WIFI_OFF);
+  WiFi.forceSleepBegin();
+  delay(1);
   Serial.begin(SERIAL_BAUD);
   delay(50);
   Serial.println();  // separate our output from the ROM bootloader noise

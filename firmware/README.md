@@ -1,6 +1,6 @@
 # nRF24 Gateway firmware
 
-Arduino sketch for a **Wemos D1 mini (ESP8266)** with a plain **nRF24L01+** module.
+Arduino sketch for a **Wemos D1 mini (ESP8266)** with an **nRF24L01+ PA+LNA** module (external antenna).
 It learns (promiscuously sniffs) and re-broadcasts 2.4 GHz nRF24-family remote
 codes. It is controlled over USB serial with line-delimited JSON, either by the
 `nrf24_gateway` Home Assistant integration or by hand from a serial monitor.
@@ -11,7 +11,7 @@ Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (fi
 
 | nRF24L01+ | Wemos D1 mini | Notes |
 |-----------|---------------|-------|
-| VCC  | 3V3          | **Not 5V.** Put a 10 µF capacitor across VCC/GND, right at the module. |
+| VCC  | 3V3          | **Not 5V.** 47–100 µF electrolytic + 100 nF ceramic across VCC/GND, right at the module. |
 | GND  | GND          | |
 | CE   | D1 / GPIO5   | `RF24 radio(5, 4);` |
 | CSN  | D2 / GPIO4   | |
@@ -19,6 +19,23 @@ Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (fi
 | MOSI | D7 / GPIO13  | Hardware SPI |
 | MISO | D6 / GPIO12  | Hardware SPI |
 | IRQ  | —            | Not used |
+
+## PA+LNA module notes
+
+- **Attach the antenna before powering up.** Transmitting without one can damage the power amplifier.
+- **Power:** the module pulls ~115 mA bursts when transmitting. The D1 mini's 3V3 pin copes only
+  with solid decoupling: a **47–100 µF electrolytic plus a 100 nF ceramic**, soldered right at the
+  module's VCC/GND pins. If you see random resets, `"radio":false`, or `tx_done` with `"ok":false`,
+  use an **nRF24 socket adapter board** (with its own 3.3 V regulator) fed from the D1 mini's **5V** pin.
+- **Transmit power** is set by `TX_PA_LEVEL` in the sketch and defaults to `RF24_PA_LOW`
+  (about +8 dBm after the amplifier), which is plenty for a room. Raise it to `RF24_PA_HIGH` or
+  `RF24_PA_MAX` (about +20 dBm) only if range is short; MAX is the usual cause of brownouts.
+- **Mounting:** keep the module and antenna a few cm away from the D1 mini and the USB cable.
+  The firmware switches the ESP8266's own Wi-Fi off at boot so it doesn't interfere.
+- **When learning, hold the remote 1–3 m from the antenna**, not right against it. At very close
+  range the LNA can overload the receiver and garble the capture.
+- Many PA+LNA boards carry clone chips that can't do 250 kbps. The firmware detects this and
+  skips that rate with a warning.
 
 ## Flashing (macOS)
 
@@ -38,7 +55,8 @@ Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (fi
    ```
    {"event":"ready","fw":"1.0.0","radio":true}
    ```
-   `"radio":false` means the nRF24 module wasn't detected, so check the wiring and 3V3.
+   `"radio":false` means the nRF24 module wasn't detected, so check the wiring and the 3V3 supply
+   (see [PA+LNA module notes](#pallna-module-notes)).
 
 ### arduino-cli (alternative)
 
