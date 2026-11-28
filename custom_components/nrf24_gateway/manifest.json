@@ -1,0 +1,13 @@
+{
+  "domain": "nrf24_gateway",
+  "name": "nRF24 Gateway",
+  "codeowners": ["@Adams-Scott"],
+  "config_flow": true,
+  "documentation": "https://github.com/Adams-Scott/HA-ESP-2.4ghz-Bridge",
+  "integration_type": "hub",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Adams-Scott/HA-ESP-2.4ghz-Bridge/issues",
+  "requirements": ["pyserial-asyncio==0.6"],
+  "single_config_entry": true,
+  "version": "1.0.0"
+}

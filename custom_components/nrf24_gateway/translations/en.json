@@ -1,0 +1,106 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "nRF24 Gateway",
+        "description": "Select the USB serial port of the Wemos D1 mini. Prefer a /dev/serial/by-id/ path: it stays the same across reboots.",
+        "data": {
+          "serial_port": "Serial port",
+          "baudrate": "Baud rate"
+        }
+      },
+      "manual": {
+        "title": "nRF24 Gateway",
+        "description": "Enter the serial device path, e.g. /dev/serial/by-id/usb-1a86_USB_Serial-if00-port0.",
+        "data": {
+          "serial_port": "Serial port path",
+          "baudrate": "Baud rate"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not open the port or the firmware did not answer a ping. Check the cable, the path and that the nRF24 Gateway firmware is flashed."
+    },
+    "abort": {
+      "single_instance_allowed": "nRF24 Gateway is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "last_learned": {
+        "name": "Last learned code"
+      }
+    },
+    "button": {
+      "learn": {
+        "name": "Learn"
+      }
+    }
+  },
+  "services": {
+    "learn": {
+      "name": "Learn",
+      "description": "Listen promiscuously on a channel, sweeping 1M/2M/250K data rates, and store the most repeated packet as the last learned code.",
+      "fields": {
+        "ch": {
+          "name": "Channel",
+          "description": "nRF24 channel 0-125 (frequency = 2400 + ch MHz). Default 37."
+        },
+        "timeout_ms": {
+          "name": "Timeout",
+          "description": "Learn window in milliseconds. Default 15000."
+        }
+      }
+    },
+    "save_code": {
+      "name": "Save code",
+      "description": "Save the last learned code under a name and create a button that broadcasts it.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the code and of its button."
+        }
+      }
+    },
+    "send_raw": {
+      "name": "Send raw",
+      "description": "Broadcast a manually specified packet.",
+      "fields": {
+        "ch": {
+          "name": "Channel",
+          "description": "nRF24 channel 0-125."
+        },
+        "rate": {
+          "name": "Data rate",
+          "description": "1M, 2M or 250K."
+        },
+        "addr": {
+          "name": "Address",
+          "description": "2-5 byte address as hex, in on-air order (first transmitted byte first)."
+        },
+        "payload": {
+          "name": "Payload",
+          "description": "1-32 byte payload as hex."
+        },
+        "repeat": {
+          "name": "Repeat",
+          "description": "How many times to transmit (1-50). Default 5."
+        },
+        "crc": {
+          "name": "CRC bytes",
+          "description": "0 (off, used for raw replays), 1 or 2. Default 0."
+        }
+      }
+    },
+    "delete_code": {
+      "name": "Delete code",
+      "description": "Delete a saved code and its button.",
+      "fields": {
+        "name": {
+          "name": "Name",
+          "description": "Name of the saved code."
+        }
+      }
+    }
+  }
+}

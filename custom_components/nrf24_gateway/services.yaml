@@ -1,0 +1,78 @@
+learn:
+  fields:
+    ch:
+      default: 37
+      selector:
+        number:
+          min: 0
+          max: 125
+          mode: box
+    timeout_ms:
+      default: 15000
+      selector:
+        number:
+          min: 500
+          max: 120000
+          step: 500
+          unit_of_measurement: ms
+          mode: box
+
+save_code:
+  fields:
+    name:
+      required: true
+      example: "Fan off"
+      selector:
+        text:
+
+send_raw:
+  fields:
+    ch:
+      required: true
+      example: 37
+      selector:
+        number:
+          min: 0
+          max: 125
+          mode: box
+    rate:
+      required: true
+      default: "1M"
+      selector:
+        select:
+          options:
+            - "1M"
+            - "2M"
+            - "250K"
+    addr:
+      required: true
+      example: "00AA"
+      selector:
+        text:
+    payload:
+      required: true
+      example: "E7E7E7E7E7..."
+      selector:
+        text:
+    repeat:
+      default: 5
+      selector:
+        number:
+          min: 1
+          max: 50
+          mode: box
+    crc:
+      default: 0
+      selector:
+        number:
+          min: 0
+          max: 2
+          mode: box
+
+delete_code:
+  fields:
+    name:
+      required: true
+      example: "Fan off"
+      selector:
+        text:

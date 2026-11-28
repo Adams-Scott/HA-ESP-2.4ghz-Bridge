@@ -1,0 +1,164 @@
+# nRF24 Gateway firmware
+
+Arduino sketch for a **Wemos D1 mini (ESP8266)** with a plain **nRF24L01+** module.
+It learns (promiscuously sniffs) and re-broadcasts 2.4 GHz nRF24-family remote
+codes. It is controlled over USB serial with line-delimited JSON, either by the
+`nrf24_gateway` Home Assistant integration or by hand from a serial monitor.
+
+Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (firmware `1.0.0`).
+
+## Wiring
+
+| nRF24L01+ | Wemos D1 mini | Notes |
+|-----------|---------------|-------|
+| VCC  | 3V3          | **Not 5V.** Put a 10 µF capacitor across VCC/GND, right at the module. |
+| GND  | GND          | |
+| CE   | D1 / GPIO5   | `RF24 radio(5, 4);` |
+| CSN  | D2 / GPIO4   | |
+| SCK  | D5 / GPIO14  | Hardware SPI |
+| MOSI | D7 / GPIO13  | Hardware SPI |
+| MISO | D6 / GPIO12  | Hardware SPI |
+| IRQ  | —            | Not used |
+
+## Flashing (macOS)
+
+### Arduino IDE 2
+
+1. **Settings → Additional boards manager URLs**: add
+   `https://arduino.esp8266.com/stable/package_esp8266com_index.json`
+2. **Boards Manager**: install **esp8266** by ESP8266 Community (3.x).
+3. **Library Manager**: install
+   - **RF24** by TMRh20 (1.4.0 or newer)
+   - **ArduinoJson** by Benoit Blanchon (7.x)
+4. Open `firmware/nrf24_gateway/nrf24_gateway.ino`.
+5. **Tools → Board**: *LOLIN(WEMOS) D1 R2 & mini*. Upload speed 921600 (drop to 115200 if uploads fail).
+6. **Tools → Port**: `/dev/cu.usbserial-XXXX` (or `/dev/cu.wchusbserial-XXXX`; the D1 mini uses a CH340 USB chip).
+7. Upload.
+8. Open **Serial Monitor** at **115200** baud, line ending **Newline**. After a reset you should see
+   ```
+   {"event":"ready","fw":"1.0.0","radio":true}
+   ```
+   `"radio":false` means the nRF24 module wasn't detected, so check the wiring and 3V3.
+
+### arduino-cli (alternative)
+
+```bash
+arduino-cli config add board_manager.additional_urls https://arduino.esp8266.com/stable/package_esp8266com_index.json
+```
+
+```bash
+arduino-cli core update-index && arduino-cli core install esp8266:esp8266
+```
+
+```bash
+arduino-cli lib install RF24 ArduinoJson
+```
+
+```bash
+arduino-cli compile --fqbn esp8266:esp8266:d1_mini firmware/nrf24_gateway
+```
+
+```bash
+arduino-cli upload --fqbn esp8266:esp8266:d1_mini -p /dev/cu.usbserial-XXXX firmware/nrf24_gateway
+```
+
+## Serial protocol
+
+- 115200 baud, 8N1. One JSON object per line, `\n` terminated, in both directions.
+- Lines that don't start with `{` (bootloader noise at reset) are to be ignored by the host.
+- Any command may carry an integer `"id"`. It is echoed on that command's final response
+  (`pong`, `learn_done`, `tx_done`, `scan_done`, `error`), not on streamed `rx`/`scan_result` lines.
+- `rate` is `"1M"`, `"2M"` or `"250K"` (case-insensitive on input).
+- `ch` is 0–125, frequency = 2400 + ch MHz (2437 MHz = ch 37).
+- `addr` and `payload` are hex strings in **on-air order** (first transmitted byte first).
+  The firmware reverses the address for RF24's LSB-first register layout.
+- While `learn` or `scan` is running, every command except `ping` is answered with
+  `{"event":"error","cmd":"…","msg":"busy"}`.
+
+### Device → host (unsolicited)
+
+| Line | Meaning |
+|------|---------|
+| `{"event":"ready","fw":"1.0.0","radio":true}` | Boot finished |
+| `{"event":"warn","msg":"rate_unsupported:250K"}` | Non-fatal notice (e.g. a clone chip that can't do 250 kbps, or `radio_not_found`) |
+| `{"event":"error","msg":"bad_json"}` | Line could not be parsed (`line_too_long` for > 383 chars) |
+
+### Commands
+
+**ping**
+```
+→ {"cmd":"ping","id":1}
+← {"event":"pong","fw":"1.0.0","radio":true,"id":1}
+```
+
+**learn**: promiscuous capture on one channel, `timeout_ms` 500–120000 (default 15000), `ch` default 37.
+```
+→ {"cmd":"learn","ch":37,"timeout_ms":15000,"id":2}
+← {"event":"rx","ch":37,"rate":"1M","addr":"00AA","payload":"<64 hex chars>","len":32,"count":4}
+← …
+← {"event":"learn_done","hits":812,"unique":3,"id":2}
+```
+How learning works:
+- The radio uses the classic nRF24 sniffer setup: 2-byte address width (an "illegal" `SETUP_AW=00`
+  setting, written straight to the register), RX pipes `0x00AA` and `0x0055`, CRC off, auto-ack off,
+  static 32-byte payloads. Each received 32-byte block is the raw bit stream that followed a
+  preamble-like pattern. With a real packet, that's the remote's address, control field, payload and CRC.
+- It rotates 1M → 2M → 250K every 300 ms for the whole window.
+- Identical (rate, pipe, payload) hits are merged. A payload is reported once it has been seen
+  **`LEARN_MIN_REPEATS` (2)** times, then at most every 100 ms with a running `count`, and a final
+  line at the end of the window. Remotes repeat each frame many times per press, while noise rarely
+  repeats. Set `LEARN_MIN_REPEATS` to 1 in the sketch to see every raw hit (very noisy).
+- `hits` is the total number of raw matches. `unique` is the number of distinct payloads reported.
+
+**send**: `addr` 2–5 bytes, `payload` 1–32 bytes, `repeat` 1–50 (default 5), `crc` 0/1/2 (default 0).
+```
+→ {"cmd":"send","ch":37,"rate":"1M","addr":"00AA","payload":"<hex>","repeat":5,"crc":0,"id":3}
+← {"event":"tx_done","ok":true,"sent":5,"id":3}
+```
+Transmits with auto-ack off and 10 ms between repeats. `crc:0` replays a learned raw capture
+bit for bit. Use `crc:2` (or 1) when you send a properly decoded packet to a receiver that
+checks CRC.
+
+**scan**: sweeps channels 0–125 at each rate (about 4 ms per channel per rate) for `timeout_ms`
+(default 10000). Afterwards it reports every channel that showed activity:
+```
+→ {"cmd":"scan","timeout_ms":10000,"id":4}
+← {"event":"scan_result","ch":37,"rpd":12,"hits":{"1M":40,"2M":3,"250K":0}}
+← …
+← {"event":"scan_done","id":4}
+```
+- `rpd` counts dwells where the chip's received-power detector saw a carrier above about −64 dBm.
+- `hits` are promiscuous packet matches per data rate.
+
+Keep pressing the remote button during a scan. A large `hits` count at one rate usually tells
+you the data rate.
+
+Error `msg` values: `bad_json`, `line_too_long`, `unknown_cmd`, `busy`, `bad_ch`, `bad_rate`,
+`bad_addr`, `bad_payload`, `bad_crc`, `rate_unsupported`, `radio_not_found`.
+
+## ⚠️ Promiscuous learning is best-effort
+
+The sniffer trick catches packets from radios that use the nRF24/ESB air format, but there is
+no guarantee:
+- Bit alignment, address length and CRC of a foreign remote are unknown. A capture may be
+  offset, truncated or mixed with noise.
+- Many cheap 2.4 GHz remotes use **XN297-family** or similar chips. These are on-air compatible
+  with the nRF24 but scramble and bit-reverse their data, so captures can look random. A raw replay
+  (`crc:0`) still often works, because you re-transmit the same bits.
+- Fixed-code remotes (most fan/light remotes) replay fine. Rolling-code remotes won't.
+
+If learning doesn't give a working code, use `send` (or the HA `nrf24_gateway.send_raw` service)
+with a channel, rate, address and payload you worked out yourself: from a scan, from a capture
+you decoded by hand, or from published protocol details.
+
+## Using it by hand (serial monitor)
+
+Home Assistant holds the port open full-time. To experiment by hand, unplug the board from
+HA (or disable the integration) and connect it to your Mac. Useful first steps for the Lumi
+Legend remote:
+
+```
+{"cmd":"scan","timeout_ms":15000}
+{"cmd":"learn","ch":37,"timeout_ms":15000}
+{"cmd":"send","ch":37,"rate":"1M","addr":"00AA","payload":"<payload from rx>","repeat":10}
+```
