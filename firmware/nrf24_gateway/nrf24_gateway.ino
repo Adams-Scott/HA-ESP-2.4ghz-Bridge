@@ -32,7 +32,7 @@
 #include <RF24.h>
 #include <ArduinoJson.h>
 
-#define FW_VERSION "1.2.0"
+#define FW_VERSION "1.2.1"
 
 // ---------------------------------------------------------------------------
 // Hardware
@@ -69,10 +69,11 @@ static const uint8_t LEARN_MATCH_BYTES = 6;
 static const uint8_t LEARN_TABLE_SIZE = 64;       // distinct payloads tracked per learn window
 
 static const uint32_t SCAN_DWELL_MS = 4;          // per channel, per rate
-// listen: RPD is sampled once per window, then the receiver is re-armed
-// (RPD stays latched until RX is restarted). Re-arming costs ~0.3 ms, so a
-// 1 ms window covers roughly three quarters of the time.
-static const uint32_t LISTEN_WINDOW_US = 1000;
+// listen: RPD is a live snapshot of the received power (it only latches for
+// valid packets addressed to us), so it is polled back-to-back over SPI while
+// the receiver stays on. Each poll burst runs this long before returning to
+// loop() to service serial input.
+static const uint32_t LISTEN_POLL_BURST_US = 2000;
 static const uint32_t LISTEN_TICK_MS = 1000;      // one listen_tick line per second
 
 static const uint8_t DEFAULT_REPEAT = 5;
@@ -171,9 +172,9 @@ struct ListenState {
   uint32_t windowMs;
   uint32_t tickStartMs;
   uint32_t tickIndex;
-  uint32_t windowStartUs;
-  uint32_t samples, rpd, hits;              // whole run
-  uint32_t tickSamples, tickRpd, tickHits;  // current second
+  bool lastRpd;
+  uint32_t samples, rpd, bursts, hits;                  // whole run
+  uint32_t tickSamples, tickRpd, tickBursts, tickHits;  // current second
 };
 static ListenState lis;
 
@@ -406,7 +407,6 @@ static void cmdListen(JsonDocument& in, const Request& req) {
   }
   lis.startMs = millis();
   lis.tickStartMs = lis.startMs;
-  lis.windowStartUs = micros();
   mode = MODE_LISTEN;
 }
 
@@ -680,9 +680,10 @@ static void emitListenTick() {
   doc["t"] = lis.tickIndex;
   doc["samples"] = lis.tickSamples;
   doc["rpd"] = lis.tickRpd;
+  doc["bursts"] = lis.tickBursts;
   doc["hits"] = lis.tickHits;
   emit(doc);
-  lis.tickSamples = lis.tickRpd = lis.tickHits = 0;
+  lis.tickSamples = lis.tickRpd = lis.tickBursts = lis.tickHits = 0;
 }
 
 static void listenFinish() {
@@ -695,6 +696,7 @@ static void listenFinish() {
   doc["rate"] = RATES[lis.rateIdx].name;
   doc["samples"] = lis.samples;
   doc["rpd"] = lis.rpd;
+  doc["bursts"] = lis.bursts;
   doc["hits"] = lis.hits;
   addId(doc, lis.req);
   emit(doc);
@@ -707,16 +709,22 @@ static void listenTick() {
     lis.hits++;
     lis.tickHits++;
   }
-  if (micros() - lis.windowStartUs >= LISTEN_WINDOW_US) {
+  // Poll RPD continuously; count samples above -64 dBm and rising edges
+  // (each rising edge is one distinct burst of signal).
+  uint32_t burstStart = micros();
+  while (micros() - burstStart < LISTEN_POLL_BURST_US) {
+    bool on = radio.testRPD();
     lis.samples++;
     lis.tickSamples++;
-    if (radio.testRPD()) {
+    if (on) {
       lis.rpd++;
       lis.tickRpd++;
+      if (!lis.lastRpd) {
+        lis.bursts++;
+        lis.tickBursts++;
+      }
     }
-    radio.stopListening();  // re-arm: RPD is latched until RX restarts
-    radio.startListening();
-    lis.windowStartUs = micros();
+    lis.lastRpd = on;
   }
   uint32_t now = millis();
   if (now - lis.startMs >= lis.windowMs) {

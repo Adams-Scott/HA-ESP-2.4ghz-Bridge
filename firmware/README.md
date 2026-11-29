@@ -5,7 +5,7 @@ It learns (promiscuously sniffs) and re-broadcasts 2.4 GHz nRF24-family remote
 codes. It is controlled over USB serial with line-delimited JSON, either by the
 `nrf24_gateway` Home Assistant integration or by hand from a serial monitor.
 
-Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (firmware `1.2.0`).
+Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (firmware `1.2.1`).
 
 ## Wiring
 
@@ -58,7 +58,7 @@ Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (fi
 7. Upload.
 8. Open **Serial Monitor** at **115200** baud, line ending **Newline**. After a reset you should see
    ```
-   {"event":"ready","fw":"1.2.0","radio":true}
+   {"event":"ready","fw":"1.2.1","radio":true}
    ```
    `"radio":false` means the nRF24 module wasn't detected, so check the wiring and the 3V3 supply
    (see [PA+LNA module notes](#pallna-module-notes)).
@@ -102,7 +102,7 @@ arduino-cli upload --fqbn esp8266:esp8266:d1_mini -p /dev/cu.usbserial-XXXX firm
 
 | Line | Meaning |
 |------|---------|
-| `{"event":"ready","fw":"1.2.0","radio":true}` | Boot finished |
+| `{"event":"ready","fw":"1.2.1","radio":true}` | Boot finished |
 | `{"event":"warn","msg":"rate_unsupported:250K"}` | Non-fatal notice (e.g. a clone chip that can't do 250 kbps, or `radio_not_found`) |
 | `{"event":"error","msg":"bad_json"}` | Line could not be parsed (`line_too_long` for > 383 chars) |
 
@@ -111,7 +111,7 @@ arduino-cli upload --fqbn esp8266:esp8266:d1_mini -p /dev/cu.usbserial-XXXX firm
 **ping**
 ```
 → {"cmd":"ping","id":1}
-← {"event":"pong","fw":"1.2.0","radio":true,"id":1}
+← {"event":"pong","fw":"1.2.1","radio":true,"id":1}
 ```
 
 **learn**: promiscuous capture on one channel, `timeout_ms` 500–120000 (default 15000), `ch` default 37.
@@ -161,21 +161,28 @@ checks CRC.
 Keep pressing the remote button during a scan. A large `hits` count at one rate usually tells
 you the data rate.
 
-**listen**: sits on one channel and checks the received-power detector (RPD, above about −64 dBm)
-about every 1.3 ms for `timeout_ms` (default 10000), without decoding anything. Prints one
-`listen_tick` per second and a summary at the end. `rate` (default `1M`) only affects `hits`,
-the promiscuous packet matches. RPD doesn't care about data rate or packet format.
+**listen**: sits on one channel with the receiver on and reads the received-power detector
+(RPD, above about −64 dBm) back to back, tens of thousands of times a second, for `timeout_ms`
+(default 10000). It doesn't decode anything. Prints one `listen_tick` per second and a summary
+at the end:
+- `samples`: RPD readings taken.
+- `rpd`: readings that saw a strong signal.
+- `bursts`: separate stretches of strong signal (off→on transitions). One remote press is
+  typically a handful of bursts.
+- `hits`: promiscuous packet matches at `rate` (default `1M`). RPD itself doesn't care about data
+  rate or packet format.
 ```
 → {"cmd":"listen","ch":37,"timeout_ms":10000,"id":5}
-← {"event":"listen_tick","t":1,"samples":760,"rpd":0,"hits":2}
-← {"event":"listen_tick","t":2,"samples":760,"rpd":38,"hits":3}
+← {"event":"listen_tick","t":1,"samples":61000,"rpd":12,"bursts":3,"hits":38}
+← {"event":"listen_tick","t":2,"samples":61000,"rpd":410,"bursts":24,"hits":41}
 ← …
-← {"event":"listen_done","ch":37,"rate":"1M","samples":7600,"rpd":41,"hits":24,"id":5}
+← {"event":"listen_done","ch":37,"rate":"1M","samples":610000,"rpd":520,"bursts":61,"hits":360,"id":5}
 ```
 Use it to check whether a remote reaches the gateway at all. Run it once with the remote idle,
 then again while pressing the button a few times and noting when. Seconds where you pressed
-should show `rpd` clearly above the idle run. `scan` can miss short bursts because it only
-visits each channel for about 4 ms at a time.
+should show `bursts` and `rpd` clearly above the idle run. Channel 37 (2437 MHz) is also the
+centre of Wi-Fi channel 6, so some background bursts are normal. `scan` can miss short bursts
+because it only visits each channel for about 4 ms at a time.
 
 Error `msg` values: `bad_json`, `line_too_long`, `unknown_cmd`, `busy`, `bad_ch`, `bad_rate`,
 `bad_addr`, `bad_payload`, `bad_crc`, `rate_unsupported`, `radio_not_found`.
