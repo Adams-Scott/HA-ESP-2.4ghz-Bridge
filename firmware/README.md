@@ -9,6 +9,8 @@ Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (fi
 
 ## Wiring
 
+![Wiring diagram: Wemos D1 mini to nRF24L01+ PA+LNA](../docs/wiring.svg)
+
 | nRF24L01+ | Wemos D1 mini | Notes |
 |-----------|---------------|-------|
 | VCC  | 3V3          | **Not 5V.** 47–100 µF electrolytic + 100 nF ceramic across VCC/GND, right at the module. |
@@ -22,6 +24,9 @@ Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (fi
 
 ## PA+LNA module notes
 
+- **Check the header before wiring.** GND is the square pad (it also beeps to the shield or SMA
+  body on a continuity test) and VCC is next to it in the same row. Clone boards vary, so if your
+  square pad isn't where the diagram shows it, go by the pad, not the picture.
 - **Attach the antenna before powering up.** Transmitting without one can damage the power amplifier.
 - **Power:** the module pulls ~115 mA bursts when transmitting. The D1 mini's 3V3 pin copes only
   with solid decoupling: a **47–100 µF electrolytic plus a 100 nF ceramic**, soldered right at the

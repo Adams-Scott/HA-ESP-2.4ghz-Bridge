@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 800" width="1000" height="800" font-family="Segoe UI, Helvetica, Arial, sans-serif" role="img" aria-label="Wiring diagram: Wemos D1 mini to nRF24L01+ PA+LNA module">
+<rect width="100%" height="100%" fill="#ffffff"/>
+<text x="30" y="42" font-size="24" font-weight="700" fill="#202124">Wemos D1 mini → nRF24L01+ PA+LNA</text>
+<text x="30" y="68" font-size="14" fill="#5f6368">Top view, components facing you. Module pin 1 (GND) is the square pad.</text>
+<rect x="110" y="110" width="220" height="420" rx="12" fill="#1f5fae" stroke="#123c70" stroke-width="2"/>
+<rect x="150" y="118" width="140" height="44" rx="3" fill="#c9ccd1" stroke="#8a8f96"/>
+<text x="220" y="145" font-size="13" text-anchor="middle" fill="#3c4043">ESP-12F</text>
+<rect x="188" y="524" width="64" height="30" rx="4" fill="#b8bcc2" stroke="#7d8188"/>
+<text x="220" y="574" font-size="12" text-anchor="middle" fill="#5f6368">USB → Home Assistant</text>
+<text x="220" y="265" font-size="17" font-weight="700" text-anchor="middle" fill="#ffffff">WEMOS</text>
+<text x="220" y="285" font-size="15" text-anchor="middle" fill="#dbe6f5">D1 mini</text>
+<circle cx="135" cy="180" r="7" fill="#9aa7b8" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="149" y="185" font-size="14" font-weight="400" text-anchor="start" fill="#b9c6d8">RST</text>
+<circle cx="135" cy="220" r="7" fill="#9aa7b8" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="149" y="225" font-size="14" font-weight="400" text-anchor="start" fill="#b9c6d8">A0</text>
+<circle cx="135" cy="260" r="7" fill="#9aa7b8" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="149" y="265" font-size="14" font-weight="400" text-anchor="start" fill="#b9c6d8">D0</text>
+<circle cx="135" cy="300" r="7" fill="#f6c344" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="149" y="305" font-size="14" font-weight="700" text-anchor="start" fill="#ffffff">D5</text>
+<circle cx="135" cy="340" r="7" fill="#f6c344" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="149" y="345" font-size="14" font-weight="700" text-anchor="start" fill="#ffffff">D6</text>
+<circle cx="135" cy="380" r="7" fill="#f6c344" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="149" y="385" font-size="14" font-weight="700" text-anchor="start" fill="#ffffff">D7</text>
+<circle cx="135" cy="420" r="7" fill="#9aa7b8" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="149" y="425" font-size="14" font-weight="400" text-anchor="start" fill="#b9c6d8">D8</text>
+<circle cx="135" cy="460" r="7" fill="#f6c344" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="149" y="465" font-size="14" font-weight="700" text-anchor="start" fill="#ffffff">3V3</text>
+<circle cx="305" cy="180" r="7" fill="#9aa7b8" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="291" y="185" font-size="14" font-weight="400" text-anchor="end" fill="#b9c6d8">TX</text>
+<circle cx="305" cy="220" r="7" fill="#9aa7b8" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="291" y="225" font-size="14" font-weight="400" text-anchor="end" fill="#b9c6d8">RX</text>
+<circle cx="305" cy="260" r="7" fill="#f6c344" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="291" y="265" font-size="14" font-weight="700" text-anchor="end" fill="#ffffff">D1</text>
+<circle cx="305" cy="300" r="7" fill="#f6c344" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="291" y="305" font-size="14" font-weight="700" text-anchor="end" fill="#ffffff">D2</text>
+<circle cx="305" cy="340" r="7" fill="#9aa7b8" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="291" y="345" font-size="14" font-weight="400" text-anchor="end" fill="#b9c6d8">D3</text>
+<circle cx="305" cy="380" r="7" fill="#9aa7b8" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="291" y="385" font-size="14" font-weight="400" text-anchor="end" fill="#b9c6d8">D4</text>
+<circle cx="305" cy="420" r="7" fill="#f6c344" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="291" y="425" font-size="14" font-weight="700" text-anchor="end" fill="#ffffff">G</text>
+<circle cx="305" cy="460" r="7" fill="#9aa7b8" stroke="#0e2a4f" stroke-width="1.5"/>
+<text x="291" y="465" font-size="14" font-weight="400" text-anchor="end" fill="#b9c6d8">5V</text>
+<rect x="655" y="230" width="245" height="200" rx="6" fill="#1b1b1b" stroke="#000" stroke-width="2"/>
+<rect x="790" y="260" width="64" height="110" rx="3" fill="#cfd3d8" stroke="#8a8f96"/>
+<text x="822" y="320" font-size="11" text-anchor="middle" fill="#3c4043">shield</text>
+<text x="785" y="416" font-size="13" text-anchor="middle" fill="#e8eaed">nRF24L01+ PA+LNA</text>
+<rect x="654" y="254" width="72" height="152" rx="3" fill="#2b2b2b" stroke="#555"/>
+<rect x="900" y="315" width="34" height="30" rx="3" fill="#d4a017" stroke="#8a6a0a"/>
+<rect x="934" y="318" width="22" height="24" rx="3" fill="#333"/>
+<rect x="940" y="110" width="22" height="216" rx="10" fill="#333"/>
+<text x="951" y="98" font-size="12" text-anchor="middle" fill="#202124">antenna</text>
+<text x="951" y="372" font-size="11" text-anchor="middle" fill="#c5221f">fit before</text>
+<text x="951" y="386" font-size="11" text-anchor="middle" fill="#c5221f">power-up!</text>
+<line x1="670" y1="196" x2="670" y2="270" stroke="#9aa0a6" stroke-width="3"/>
+<line x1="710" y1="196" x2="710" y2="270" stroke="#9aa0a6" stroke-width="3"/>
+<rect x="660.0" y="140" width="60" height="62" rx="10" fill="#2a4d9b" stroke="#16306b" stroke-width="1.5"/>
+<rect x="660.0" y="140" width="14" height="62" rx="6" fill="#d7dbe0"/>
+<text x="667.0" y="176" font-size="14" font-weight="700" text-anchor="middle" fill="#2a4d9b">–</text>
+<text x="698.0" y="176" font-size="15" font-weight="700" text-anchor="middle" fill="#ffffff">+</text>
+<text x="732.0" y="160" font-size="13" font-weight="700" fill="#202124">47–100 µF + 100 nF</text>
+<text x="732.0" y="177" font-size="12" fill="#5f6368">across GND/VCC, soldered at</text>
+<text x="732.0" y="192" font-size="12" fill="#5f6368">the pins (stripe/– to GND)</text>
+<path d="M305,260 L532,260 Q540,260 540,268 L540,302 Q540,310 548,310 L670,310" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M305,260 L532,260 Q540,260 540,268 L540,302 Q540,310 548,310 L670,310" fill="none" stroke="#f08c00" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M305,300 L512,300 Q520,300 520,308 L520,322 Q520,330 528,330 L702,330 Q710,330 710,322 L710,310" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M305,300 L512,300 Q520,300 520,308 L520,322 Q520,330 528,330 L702,330 Q710,330 710,322 L710,310" fill="none" stroke="#e0b000" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M305,420 L472,420 Q480,420 480,412 L480,278 Q480,270 488,270 L670,270" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M305,420 L472,420 Q480,420 480,412 L480,278 Q480,270 488,270 L670,270" fill="none" stroke="#202124" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M135,460 L104,460 Q96,460 96,468 L96,602 Q96,610 104,610 L592,610 Q600,610 600,602 L600,298 Q600,290 608,290 L702,290 Q710,290 710,282 L710,270" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M135,460 L104,460 Q96,460 96,468 L96,602 Q96,610 104,610 L592,610 Q600,610 600,602 L600,298 Q600,290 608,290 L702,290 Q710,290 710,282 L710,270" fill="none" stroke="#d93025" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M135,380 L92,380 Q84,380 84,388 L84,632 Q84,640 92,640 L622,640 Q630,640 630,632 L630,378 Q630,370 638,370 L702,370 Q710,370 710,362 L710,350" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M135,380 L92,380 Q84,380 84,388 L84,632 Q84,640 92,640 L622,640 Q630,640 630,632 L630,378 Q630,370 638,370 L702,370 Q710,370 710,362 L710,350" fill="none" stroke="#1a6fe0" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M135,340 L80,340 Q72,340 72,348 L72,647 Q72,655 80,655 L637,655 Q645,655 645,647 L645,398 Q645,390 653,390 L670,390" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M135,340 L80,340 Q72,340 72,348 L72,647 Q72,655 80,655 L637,655 Q645,655 645,647 L645,398 Q645,390 653,390 L670,390" fill="none" stroke="#8e3fd6" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M135,300 L68,300 Q60,300 60,308 L60,617 Q60,625 68,625 L607,625 Q615,625 615,617 L615,358 Q615,350 623,350 L670,350" fill="none" stroke="#ffffff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M135,300 L68,300 Q60,300 60,308 L60,617 Q60,625 68,625 L607,625 Q615,625 615,617 L615,358 Q615,350 623,350 L670,350" fill="none" stroke="#1e9e48" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="663" y="263" width="14" height="14" fill="#f6c344" stroke="#000" stroke-width="1.5"/>
+<circle cx="710" cy="270" r="7" fill="#f6c344" stroke="#000" stroke-width="1.5"/>
+<circle cx="670" cy="310" r="7" fill="#f6c344" stroke="#000" stroke-width="1.5"/>
+<circle cx="710" cy="310" r="7" fill="#f6c344" stroke="#000" stroke-width="1.5"/>
+<circle cx="670" cy="350" r="7" fill="#f6c344" stroke="#000" stroke-width="1.5"/>
+<circle cx="710" cy="350" r="7" fill="#f6c344" stroke="#000" stroke-width="1.5"/>
+<circle cx="670" cy="390" r="7" fill="#f6c344" stroke="#000" stroke-width="1.5"/>
+<circle cx="710" cy="390" r="7" fill="#777" stroke="#000" stroke-width="1.5"/>
+<text x="659" y="263" font-size="12" font-weight="700" text-anchor="end" fill="#202124" stroke="#ffffff" stroke-width="3" paint-order="stroke">GND</text>
+<text x="724" y="275" font-size="13" font-weight="700" fill="#ffffff">VCC</text>
+<text x="659" y="303" font-size="12" font-weight="700" text-anchor="end" fill="#202124" stroke="#ffffff" stroke-width="3" paint-order="stroke">CE</text>
+<text x="724" y="315" font-size="13" font-weight="700" fill="#ffffff">CSN</text>
+<text x="659" y="343" font-size="12" font-weight="700" text-anchor="end" fill="#202124" stroke="#ffffff" stroke-width="3" paint-order="stroke">SCK</text>
+<text x="724" y="355" font-size="13" font-weight="700" fill="#ffffff">MOSI</text>
+<text x="659" y="383" font-size="12" font-weight="700" text-anchor="end" fill="#202124" stroke="#ffffff" stroke-width="3" paint-order="stroke">MISO</text>
+<text x="724" y="395" font-size="13" font-weight="700" fill="#ffffff">IRQ (n/c)</text>
+<rect x="664" y="452" width="318" height="140" rx="8" fill="#fef7e0" stroke="#f9ab00" stroke-width="1.5"/>
+<text x="676" y="476" font-size="13" font-weight="700" fill="#b06000">Check your module before wiring</text>
+<text x="676" y="493" font-size="12" font-weight="400" fill="#3c4043">• GND is the SQUARE pad (and beeps to the shield</text>
+<text x="676" y="510" font-size="12" font-weight="400" fill="#3c4043">   / SMA body on a continuity test).</text>
+<text x="676" y="527" font-size="12" font-weight="400" fill="#3c4043">• VCC is its neighbour in the same row; CE/CSN,</text>
+<text x="676" y="544" font-size="12" font-weight="400" fill="#3c4043">   SCK/MOSI, MISO/IRQ follow in pairs, row by row.</text>
+<text x="676" y="561" font-size="12" font-weight="400" fill="#3c4043">• Clones vary: if your square pad is in the other</text>
+<text x="676" y="578" font-size="12" font-weight="400" fill="#3c4043">   column, swap the left/right label of every pair.</text>
+<line x1="30" y1="688" x2="970" y2="688" stroke="#dadce0"/>
+<line x1="40" y1="710" x2="74" y2="710" stroke="#d93025" stroke-width="5" stroke-linecap="round"/>
+<text x="84" y="715" font-size="14" fill="#202124">3V3 → VCC</text>
+<line x1="278" y1="710" x2="312" y2="710" stroke="#202124" stroke-width="5" stroke-linecap="round"/>
+<text x="322" y="715" font-size="14" fill="#202124">G → GND</text>
+<line x1="516" y1="710" x2="550" y2="710" stroke="#f08c00" stroke-width="5" stroke-linecap="round"/>
+<text x="560" y="715" font-size="14" fill="#202124">D1 / GPIO5 → CE</text>
+<line x1="754" y1="710" x2="788" y2="710" stroke="#e0b000" stroke-width="5" stroke-linecap="round"/>
+<text x="798" y="715" font-size="14" fill="#202124">D2 / GPIO4 → CSN</text>
+<line x1="40" y1="742" x2="74" y2="742" stroke="#1e9e48" stroke-width="5" stroke-linecap="round"/>
+<text x="84" y="747" font-size="14" fill="#202124">D5 / GPIO14 → SCK</text>
+<line x1="278" y1="742" x2="312" y2="742" stroke="#1a6fe0" stroke-width="5" stroke-linecap="round"/>
+<text x="322" y="747" font-size="14" fill="#202124">D7 / GPIO13 → MOSI</text>
+<line x1="516" y1="742" x2="550" y2="742" stroke="#8e3fd6" stroke-width="5" stroke-linecap="round"/>
+<text x="560" y="747" font-size="14" fill="#202124">D6 / GPIO12 → MISO</text>
+<text x="754" y="747" font-size="12" fill="#5f6368">RF24 radio(5, 4); // CE, CSN</text>
+</svg>
