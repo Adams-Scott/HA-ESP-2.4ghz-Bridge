@@ -102,14 +102,6 @@ static const RateInfo RATES[3] = {
 };
 static const uint8_t RATE_COUNT = 3;
 
-static int parseRate(const char* s) {
-  if (s == nullptr) return -1;
-  for (uint8_t i = 0; i < RATE_COUNT; i++) {
-    if (strcasecmp(s, RATES[i].name) == 0) return i;
-  }
-  return -1;
-}
-
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
@@ -158,6 +150,18 @@ struct ScanState {
 static ScanState scan;
 static uint16_t scanRpd[MAX_CH + 1];
 static uint16_t scanHits[RATE_COUNT][MAX_CH + 1];
+
+// NOTE: keep every struct/enum ABOVE this point. The Arduino IDE auto-inserts
+// function prototypes just before the first function in the file, so any type
+// a function signature uses must already be declared by then.
+
+static int parseRate(const char* s) {
+  if (s == nullptr) return -1;
+  for (uint8_t i = 0; i < RATE_COUNT; i++) {
+    if (strcasecmp(s, RATES[i].name) == 0) return i;
+  }
+  return -1;
+}
 
 // ---------------------------------------------------------------------------
 // Output helpers
