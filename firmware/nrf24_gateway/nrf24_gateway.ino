@@ -32,7 +32,7 @@
 #include <RF24.h>
 #include <ArduinoJson.h>
 
-#define FW_VERSION "1.1.0"
+#define FW_VERSION "1.2.0"
 
 // ---------------------------------------------------------------------------
 // Hardware
@@ -52,6 +52,7 @@ static const uint32_t MIN_WINDOW_MS = 500;
 static const uint32_t MAX_WINDOW_MS = 120000;
 static const uint32_t DEFAULT_LEARN_MS = 15000;
 static const uint32_t DEFAULT_SCAN_MS = 10000;
+static const uint32_t DEFAULT_LISTEN_MS = 10000;
 
 static const uint32_t LEARN_DWELL_MS = 300;       // time on each data rate before rotating
 static const uint32_t LEARN_EMIT_INTERVAL_MS = 100;  // max one "rx" line per unique payload per 100 ms
@@ -68,6 +69,11 @@ static const uint8_t LEARN_MATCH_BYTES = 6;
 static const uint8_t LEARN_TABLE_SIZE = 64;       // distinct payloads tracked per learn window
 
 static const uint32_t SCAN_DWELL_MS = 4;          // per channel, per rate
+// listen: RPD is sampled once per window, then the receiver is re-armed
+// (RPD stays latched until RX is restarted). Re-arming costs ~0.3 ms, so a
+// 1 ms window covers roughly three quarters of the time.
+static const uint32_t LISTEN_WINDOW_US = 1000;
+static const uint32_t LISTEN_TICK_MS = 1000;      // one listen_tick line per second
 
 static const uint8_t DEFAULT_REPEAT = 5;
 static const uint8_t MAX_REPEAT = 50;
@@ -111,7 +117,7 @@ static const uint8_t RATE_COUNT = 3;
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-enum Mode { MODE_IDLE, MODE_LEARN, MODE_SCAN };
+enum Mode { MODE_IDLE, MODE_LEARN, MODE_SCAN, MODE_LISTEN };
 static Mode mode = MODE_IDLE;
 static bool radioOk = false;
 
@@ -156,6 +162,20 @@ struct ScanState {
 static ScanState scan;
 static uint16_t scanRpd[MAX_CH + 1];
 static uint16_t scanHits[RATE_COUNT][MAX_CH + 1];
+
+struct ListenState {
+  Request req;
+  uint8_t ch;
+  uint8_t rateIdx;
+  uint32_t startMs;
+  uint32_t windowMs;
+  uint32_t tickStartMs;
+  uint32_t tickIndex;
+  uint32_t windowStartUs;
+  uint32_t samples, rpd, hits;              // whole run
+  uint32_t tickSamples, tickRpd, tickHits;  // current second
+};
+static ListenState lis;
 
 // NOTE: keep every struct/enum ABOVE this point. The Arduino IDE auto-inserts
 // function prototypes just before the first function in the file, so any type
@@ -356,6 +376,40 @@ static void cmdScan(JsonDocument& in, const Request& req) {
   mode = MODE_SCAN;
 }
 
+static void cmdListen(JsonDocument& in, const Request& req) {
+  uint8_t ch = 37;
+  if (!in["ch"].isNull() && !readChannel(in["ch"], ch)) {
+    emitError(req, "listen", "bad_ch");
+    return;
+  }
+  int rateIdx = 0;
+  if (!in["rate"].isNull()) {
+    rateIdx = parseRate(in["rate"].as<const char*>());
+    if (rateIdx < 0) {
+      emitError(req, "listen", "bad_rate");
+      return;
+    }
+  }
+  if (!ensureRadio()) {
+    emitError(req, "listen", "radio_not_found");
+    return;
+  }
+  memset(&lis, 0, sizeof(lis));
+  lis.req = req;
+  lis.ch = ch;
+  lis.rateIdx = (uint8_t)rateIdx;
+  lis.windowMs = clampWindow(in["timeout_ms"], DEFAULT_LISTEN_MS);
+  if (!configurePromiscuous(ch, lis.rateIdx)) {
+    radioIdle();
+    emitError(req, "listen", "rate_unsupported");
+    return;
+  }
+  lis.startMs = millis();
+  lis.tickStartMs = lis.startMs;
+  lis.windowStartUs = micros();
+  mode = MODE_LISTEN;
+}
+
 static void cmdSend(JsonDocument& in, const Request& req) {
   uint8_t ch;
   if (!readChannel(in["ch"], ch)) {
@@ -458,6 +512,8 @@ static void handleLine(char* line) {
     cmdSend(in, req);
   } else if (strcmp(cmd, "scan") == 0) {
     cmdScan(in, req);
+  } else if (strcmp(cmd, "listen") == 0) {
+    cmdListen(in, req);
   } else {
     emitError(req, cmd, "unknown_cmd");
   }
@@ -615,6 +671,65 @@ static void scanTick() {
 }
 
 // ---------------------------------------------------------------------------
+// Listen (continuous carrier detect on one channel)
+// ---------------------------------------------------------------------------
+static void emitListenTick() {
+  lis.tickIndex++;
+  JsonDocument doc;
+  doc["event"] = "listen_tick";
+  doc["t"] = lis.tickIndex;
+  doc["samples"] = lis.tickSamples;
+  doc["rpd"] = lis.tickRpd;
+  doc["hits"] = lis.tickHits;
+  emit(doc);
+  lis.tickSamples = lis.tickRpd = lis.tickHits = 0;
+}
+
+static void listenFinish() {
+  if (lis.tickSamples > 0) emitListenTick();
+  radioIdle();
+  mode = MODE_IDLE;
+  JsonDocument doc;
+  doc["event"] = "listen_done";
+  doc["ch"] = lis.ch;
+  doc["rate"] = RATES[lis.rateIdx].name;
+  doc["samples"] = lis.samples;
+  doc["rpd"] = lis.rpd;
+  doc["hits"] = lis.hits;
+  addId(doc, lis.req);
+  emit(doc);
+}
+
+static void listenTick() {
+  uint8_t buf[PAYLOAD_MAX];
+  while (radio.available()) {
+    radio.read(buf, PAYLOAD_MAX);
+    lis.hits++;
+    lis.tickHits++;
+  }
+  if (micros() - lis.windowStartUs >= LISTEN_WINDOW_US) {
+    lis.samples++;
+    lis.tickSamples++;
+    if (radio.testRPD()) {
+      lis.rpd++;
+      lis.tickRpd++;
+    }
+    radio.stopListening();  // re-arm: RPD is latched until RX restarts
+    radio.startListening();
+    lis.windowStartUs = micros();
+  }
+  uint32_t now = millis();
+  if (now - lis.startMs >= lis.windowMs) {
+    listenFinish();
+    return;
+  }
+  if (now - lis.tickStartMs >= LISTEN_TICK_MS) {
+    lis.tickStartMs += LISTEN_TICK_MS;
+    emitListenTick();
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Serial input
 // ---------------------------------------------------------------------------
 static char lineBuf[LINE_MAX];
@@ -668,5 +783,7 @@ void loop() {
     learnTick();
   } else if (mode == MODE_SCAN) {
     scanTick();
+  } else if (mode == MODE_LISTEN) {
+    listenTick();
   }
 }

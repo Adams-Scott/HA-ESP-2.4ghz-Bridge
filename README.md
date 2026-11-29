@@ -8,6 +8,8 @@ using a **Wemos D1 mini + nRF24L01+ PA+LNA module** plugged into the HA host ove
 - The firmware speaks a small line-delimited JSON protocol (see [`firmware/README.md`](firmware/README.md)).
 - Generic for any nRF24-family remote. The first target is a Lumi Legend fan/light remote:
   2437 MHz = channel 37, GFSK, data rate unknown (1M/2M/250K are all swept), most likely a fixed code.
+  Its FCC ID is 2AG62RMT-02 and its radio chip is a Beken BK2461 (an 8051 microcontroller with an
+  nRF24L01-compatible radio).
 
 ```
 custom_components/nrf24_gateway/   Home Assistant integration
@@ -56,7 +58,7 @@ Full steps are in [`firmware/README.md`](firmware/README.md). In short, using Ar
 1. Install the **esp8266** board package and the **RF24** (TMRh20, ≥ 1.4) and **ArduinoJson** (7.x) libraries.
 2. Open `firmware/nrf24_gateway/nrf24_gateway.ino`, select board *LOLIN(WEMOS) D1 R2 & mini*
    and port `/dev/cu.usbserial-…`, then upload.
-3. Serial Monitor at 115200 baud should print `{"event":"ready","fw":"1.1.0","radio":true}`.
+3. Serial Monitor at 115200 baud should print `{"event":"ready","fw":"1.2.0","radio":true}`.
 
 Then plug the D1 mini into the Home Assistant machine.
 
