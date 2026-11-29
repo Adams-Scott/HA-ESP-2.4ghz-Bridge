@@ -32,7 +32,7 @@
 #include <RF24.h>
 #include <ArduinoJson.h>
 
-#define FW_VERSION "1.2.1"
+#define FW_VERSION "1.3.0"
 
 // ---------------------------------------------------------------------------
 // Hardware
@@ -53,6 +53,9 @@ static const uint32_t MAX_WINDOW_MS = 120000;
 static const uint32_t DEFAULT_LEARN_MS = 15000;
 static const uint32_t DEFAULT_SCAN_MS = 10000;
 static const uint32_t DEFAULT_LISTEN_MS = 10000;
+static const uint32_t DEFAULT_CAPTURE_MS = 10000;
+static const uint32_t DEFAULT_CAPTURE_MAX = 300;    // cap lines per run (serial is slow)
+static const uint32_t MAX_CAPTURE_MAX = 1000;
 
 static const uint32_t LEARN_DWELL_MS = 300;       // time on each data rate before rotating
 static const uint32_t LEARN_EMIT_INTERVAL_MS = 100;  // max one "rx" line per unique payload per 100 ms
@@ -118,7 +121,7 @@ static const uint8_t RATE_COUNT = 3;
 // ---------------------------------------------------------------------------
 // State
 // ---------------------------------------------------------------------------
-enum Mode { MODE_IDLE, MODE_LEARN, MODE_SCAN, MODE_LISTEN };
+enum Mode { MODE_IDLE, MODE_LEARN, MODE_SCAN, MODE_LISTEN, MODE_CAPTURE };
 static Mode mode = MODE_IDLE;
 static bool radioOk = false;
 
@@ -177,6 +180,19 @@ struct ListenState {
   uint32_t tickSamples, tickRpd, tickBursts, tickHits;  // current second
 };
 static ListenState lis;
+
+struct CaptureState {
+  Request req;
+  uint8_t ch;
+  uint8_t rateIdx;
+  uint32_t startMs;
+  uint32_t windowMs;
+  uint32_t maxLines;
+  uint32_t gated;     // captures taken while RPD showed a strong signal
+  uint32_t ungated;   // captures with no strong signal (background noise), not printed
+  uint32_t emitted;
+};
+static CaptureState cap;
 
 // NOTE: keep every struct/enum ABOVE this point. The Arduino IDE auto-inserts
 // function prototypes just before the first function in the file, so any type
@@ -410,6 +426,42 @@ static void cmdListen(JsonDocument& in, const Request& req) {
   mode = MODE_LISTEN;
 }
 
+static void cmdCapture(JsonDocument& in, const Request& req) {
+  uint8_t ch = 37;
+  if (!in["ch"].isNull() && !readChannel(in["ch"], ch)) {
+    emitError(req, "capture", "bad_ch");
+    return;
+  }
+  int rateIdx = 0;
+  if (!in["rate"].isNull()) {
+    rateIdx = parseRate(in["rate"].as<const char*>());
+    if (rateIdx < 0) {
+      emitError(req, "capture", "bad_rate");
+      return;
+    }
+  }
+  if (!ensureRadio()) {
+    emitError(req, "capture", "radio_not_found");
+    return;
+  }
+  memset(&cap, 0, sizeof(cap));
+  cap.req = req;
+  cap.ch = ch;
+  cap.rateIdx = (uint8_t)rateIdx;
+  cap.windowMs = clampWindow(in["timeout_ms"], DEFAULT_CAPTURE_MS);
+  long maxLines = in["max"] | (long)DEFAULT_CAPTURE_MAX;
+  if (maxLines < 1) maxLines = 1;
+  if (maxLines > (long)MAX_CAPTURE_MAX) maxLines = MAX_CAPTURE_MAX;
+  cap.maxLines = (uint32_t)maxLines;
+  if (!configurePromiscuous(ch, cap.rateIdx)) {
+    radioIdle();
+    emitError(req, "capture", "rate_unsupported");
+    return;
+  }
+  cap.startMs = millis();
+  mode = MODE_CAPTURE;
+}
+
 static void cmdSend(JsonDocument& in, const Request& req) {
   uint8_t ch;
   if (!readChannel(in["ch"], ch)) {
@@ -514,6 +566,8 @@ static void handleLine(char* line) {
     cmdScan(in, req);
   } else if (strcmp(cmd, "listen") == 0) {
     cmdListen(in, req);
+  } else if (strcmp(cmd, "capture") == 0) {
+    cmdCapture(in, req);
   } else {
     emitError(req, cmd, "unknown_cmd");
   }
@@ -738,6 +792,49 @@ static void listenTick() {
 }
 
 // ---------------------------------------------------------------------------
+// Capture (raw promiscuous dump, gated on RPD)
+// ---------------------------------------------------------------------------
+static void captureFinish() {
+  radioIdle();
+  mode = MODE_IDLE;
+  JsonDocument doc;
+  doc["event"] = "capture_done";
+  doc["ch"] = cap.ch;
+  doc["rate"] = RATES[cap.rateIdx].name;
+  doc["gated"] = cap.gated;
+  doc["ungated"] = cap.ungated;
+  doc["emitted"] = cap.emitted;
+  addId(doc, cap.req);
+  emit(doc);
+}
+
+static void captureTick() {
+  uint8_t pipe;
+  uint8_t buf[PAYLOAD_MAX];
+  while (radio.available(&pipe)) {
+    radio.read(buf, PAYLOAD_MAX);
+    // RPD is a live snapshot: high here means a strong signal is on the air
+    // right now, i.e. this capture overlaps a real transmission.
+    if (!radio.testRPD()) {
+      cap.ungated++;
+      continue;
+    }
+    cap.gated++;
+    if (cap.emitted >= cap.maxLines) continue;
+    char hex[PAYLOAD_MAX * 2 + 1];
+    toHex(buf, PAYLOAD_MAX, hex);
+    JsonDocument doc;
+    doc["event"] = "cap";
+    doc["t"] = millis() - cap.startMs;
+    doc["addr"] = SNIFF_ADDR_HEX[pipe & 1];
+    doc["payload"] = hex;
+    emit(doc);
+    cap.emitted++;
+  }
+  if (millis() - cap.startMs >= cap.windowMs) captureFinish();
+}
+
+// ---------------------------------------------------------------------------
 // Serial input
 // ---------------------------------------------------------------------------
 static char lineBuf[LINE_MAX];
@@ -793,5 +890,7 @@ void loop() {
     scanTick();
   } else if (mode == MODE_LISTEN) {
     listenTick();
+  } else if (mode == MODE_CAPTURE) {
+    captureTick();
   }
 }

@@ -58,7 +58,7 @@ Full steps are in [`firmware/README.md`](firmware/README.md). In short, using Ar
 1. Install the **esp8266** board package and the **RF24** (TMRh20, ≥ 1.4) and **ArduinoJson** (7.x) libraries.
 2. Open `firmware/nrf24_gateway/nrf24_gateway.ino`, select board *LOLIN(WEMOS) D1 R2 & mini*
    and port `/dev/cu.usbserial-…`, then upload.
-3. Serial Monitor at 115200 baud should print `{"event":"ready","fw":"1.2.1","radio":true}`.
+3. Serial Monitor at 115200 baud should print `{"event":"ready","fw":"1.3.0","radio":true}`.
 
 Then plug the D1 mini into the Home Assistant machine.
 
