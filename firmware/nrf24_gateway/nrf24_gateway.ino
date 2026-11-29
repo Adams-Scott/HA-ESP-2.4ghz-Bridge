@@ -32,7 +32,7 @@
 #include <RF24.h>
 #include <ArduinoJson.h>
 
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.1.0"
 
 // ---------------------------------------------------------------------------
 // Hardware
@@ -59,6 +59,12 @@ static const uint32_t LEARN_EMIT_INTERVAL_MS = 100;  // max one "rx" line per un
 // never produces the same 32 bytes twice. Only payloads seen at least this
 // many times are reported. Set to 1 to see every raw hit (very noisy).
 static const uint32_t LEARN_MIN_REPEATS = 2;
+// Captures count as the same code when their first LEARN_MATCH_BYTES bytes
+// match. A remote's packet is usually shorter than the 32 bytes captured, so
+// the tail of every capture is random noise and an exact 32-byte match would
+// never repeat. 6 bytes covers the address and the start of the packet; a
+// chance match of 6 random bytes is about 1 in 2.8e14. Range 1..32.
+static const uint8_t LEARN_MATCH_BYTES = 6;
 static const uint8_t LEARN_TABLE_SIZE = 64;       // distinct payloads tracked per learn window
 
 static const uint32_t SCAN_DWELL_MS = 4;          // per channel, per rate
@@ -485,7 +491,7 @@ static LearnEntry* learnSlotFor(uint8_t rate, uint8_t pipe, const uint8_t* data)
       if (freeSlot == nullptr) freeSlot = &e;
       continue;
     }
-    if (e.rate == rate && e.pipe == pipe && memcmp(e.data, data, PAYLOAD_MAX) == 0) return &e;
+    if (e.rate == rate && e.pipe == pipe && memcmp(e.data, data, LEARN_MATCH_BYTES) == 0) return &e;
     if (e.emittedCount == 0 && (weakest == nullptr || e.count < weakest->count)) weakest = &e;
   }
   LearnEntry* slot = freeSlot != nullptr ? freeSlot : weakest;

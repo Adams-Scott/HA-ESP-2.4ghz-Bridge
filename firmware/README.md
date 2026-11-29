@@ -5,7 +5,7 @@ It learns (promiscuously sniffs) and re-broadcasts 2.4 GHz nRF24-family remote
 codes. It is controlled over USB serial with line-delimited JSON, either by the
 `nrf24_gateway` Home Assistant integration or by hand from a serial monitor.
 
-Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (firmware `1.0.0`).
+Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (firmware `1.1.0`).
 
 ## Wiring
 
@@ -58,7 +58,7 @@ Sketch: [`nrf24_gateway/nrf24_gateway.ino`](nrf24_gateway/nrf24_gateway.ino) (fi
 7. Upload.
 8. Open **Serial Monitor** at **115200** baud, line ending **Newline**. After a reset you should see
    ```
-   {"event":"ready","fw":"1.0.0","radio":true}
+   {"event":"ready","fw":"1.1.0","radio":true}
    ```
    `"radio":false` means the nRF24 module wasn't detected, so check the wiring and the 3V3 supply
    (see [PA+LNA module notes](#pallna-module-notes)).
@@ -102,7 +102,7 @@ arduino-cli upload --fqbn esp8266:esp8266:d1_mini -p /dev/cu.usbserial-XXXX firm
 
 | Line | Meaning |
 |------|---------|
-| `{"event":"ready","fw":"1.0.0","radio":true}` | Boot finished |
+| `{"event":"ready","fw":"1.1.0","radio":true}` | Boot finished |
 | `{"event":"warn","msg":"rate_unsupported:250K"}` | Non-fatal notice (e.g. a clone chip that can't do 250 kbps, or `radio_not_found`) |
 | `{"event":"error","msg":"bad_json"}` | Line could not be parsed (`line_too_long` for > 383 chars) |
 
@@ -111,7 +111,7 @@ arduino-cli upload --fqbn esp8266:esp8266:d1_mini -p /dev/cu.usbserial-XXXX firm
 **ping**
 ```
 → {"cmd":"ping","id":1}
-← {"event":"pong","fw":"1.0.0","radio":true,"id":1}
+← {"event":"pong","fw":"1.1.0","radio":true,"id":1}
 ```
 
 **learn**: promiscuous capture on one channel, `timeout_ms` 500–120000 (default 15000), `ch` default 37.
@@ -127,10 +127,15 @@ How learning works:
   static 32-byte payloads. Each received 32-byte block is the raw bit stream that followed a
   preamble-like pattern. With a real packet, that's the remote's address, control field, payload and CRC.
 - It rotates 1M → 2M → 250K every 300 ms for the whole window.
-- Identical (rate, pipe, payload) hits are merged. A payload is reported once it has been seen
+- Hits are grouped by rate, pipe and their **first `LEARN_MATCH_BYTES` (6) bytes**. A remote's
+  packet is usually shorter than the 32 bytes captured, so the rest of each capture is random noise
+  and would never repeat exactly. Each group reports the first full capture it saw (the noisy tail is
+  harmless when replayed). A group is reported once it has been seen
   **`LEARN_MIN_REPEATS` (2)** times, then at most every 100 ms with a running `count`, and a final
   line at the end of the window. Remotes repeat each frame many times per press, while noise rarely
   repeats. Set `LEARN_MIN_REPEATS` to 1 in the sketch to see every raw hit (very noisy).
+- `unique: 0` with many `hits` means nothing repeated: only noise was heard. Check the channel
+  with `scan`, keep pressing the remote for the whole window, and hold it 1–3 m away.
 - `hits` is the total number of raw matches. `unique` is the number of distinct payloads reported.
 
 **send**: `addr` 2–5 bytes, `payload` 1–32 bytes, `repeat` 1–50 (default 5), `crc` 0/1/2 (default 0).
